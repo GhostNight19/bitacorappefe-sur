@@ -448,6 +448,31 @@
 
         /* ===== MI GRÁFICO ===== */
         .graf-btn { background-color: #0f766e; color: #fff; }
+        /* ===== Distribucion de equipos dentro de la pauta diaria ===== */
+        .eq-btn { width: 100%; min-height: 46px; border: 2px solid #1d2b45; border-radius: 9px; background: #fff; color: #1d2b45; font: inherit; font-weight: 850; font-size: 0.92rem; cursor: pointer; }
+        .eq-btn[aria-expanded="true"] { background: #1d2b45; color: #fff; }
+        .eq-panel { padding-bottom: 0; }
+        .eq-panel[hidden] { display: none; }
+        .eq-resumen { margin: 0 0 12px; padding: 10px 13px; border-radius: 10px; background: #e8eef9; border: 1px solid #b9c9e6; color: #14284d; font-weight: 750; font-size: 0.88rem; line-height: 1.5; }
+        .eq-card { margin-bottom: 10px; padding: 11px 13px; background: #fff; border: 1px solid #dde5ef; border-left: 5px solid #94a3b8; border-radius: 11px; }
+        .eq-card.destacado { border-left-color: #e0b400; }
+        .eq-card.mio { border-left-color: #1d2b45; box-shadow: 0 0 0 2px #1d2b45 inset; }
+        .eq-card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 7px; }
+        .eq-card-top strong { font-size: 1rem; color: #0f1c33; }
+        .eq-card-top span { color: #55637a; font-size: 0.8rem; font-weight: 750; }
+        .eq-card-top em { margin-left: auto; padding: 2px 9px; border-radius: 999px; background: #1d2b45; color: #fff; font-style: normal; font-weight: 850; font-size: 0.74rem; }
+        .eq-tramo { padding: 7px 0 0; border-top: 1px dashed #e3eaf4; }
+        .eq-tramo + .eq-tramo { margin-top: 7px; }
+        .eq-texto { color: #28374f; font-size: 0.84rem; font-weight: 700; line-height: 1.45; word-break: break-word; }
+        .eq-trenes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+        .eq-tren { padding: 2px 8px; border-radius: 999px; background: #eef2f7; color: #28374f; font-weight: 850; font-size: 0.76rem; font-variant-numeric: tabular-nums; }
+        .eq-tren.mio { background: #1d2b45; color: #fff; }
+        .eq-destino { margin-top: 5px; color: #55637a; font-size: 0.8rem; font-weight: 800; }
+        .eq-pie { margin: 4px 0 14px; color: #6a7891; font-size: 0.78rem; font-weight: 700; text-align: center; }
+        .eq-turno { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 11px; margin-bottom: 9px; border-radius: 9px; background: #e8eef9; border: 1px solid #b9c9e6; color: #14284d; font-weight: 750; font-size: 0.86rem; }
+        .eq-turno.sin { background: #f6f7f9; border-color: #e3e7ee; color: #6a7891; }
+        .eq-card.acoplado { border-left-color: #1d2b45; border-left-style: dashed; }
+        .eq-card-top em.acop { background: #e8eef9; color: #14284d; }
         .graf-form { grid-template-columns: 1fr; }
         .graf-form .plan-fila { grid-template-columns: minmax(0,1fr) auto; }
         .graf-auto { position: relative; }
@@ -729,6 +754,8 @@
                 </div>
                 <button type="button" class="plan-buscar" onclick="pautaRenderizar()">🔍 Ver turnos</button>
             </div>
+            <button type="button" class="eq-btn" id="equipos-btn" aria-expanded="false"
+                    aria-controls="equipos-panel" onclick="equiposAlternar()">🚆 Distribución de equipos</button>
 
             <!-- Las pautas llegan solas desde pautas/pautas.json. Esto es para
                  el día que todavía no está subido: se abre el Excel que llegó por
@@ -747,6 +774,7 @@
             </details>
         </div>
 
+        <div class="plan-cuerpo eq-panel" id="equipos-panel" hidden></div>
         <div class="plan-cuerpo" id="pauta-resultados" aria-live="polite"></div>
     </div>
 </div>
@@ -4503,6 +4531,7 @@ function pautaTarjetaTurno(pauta, entrada, nombre) {
 function pautaRenderizar() {
     const caja = document.getElementById('pauta-resultados');
     if (!caja) return;
+    equiposRenderizar();
 
     if (!PAUTAS.length) {
         caja.innerHTML = `<div class="plan-vacio">No se pudieron cargar las pautas.<br>
@@ -4546,6 +4575,7 @@ function pautaRenderizar() {
 
     html += entradas.map(e => pautaTarjetaTurno(pauta, e, nombre)).join('');
     caja.innerHTML = html + pautaPieHTML(pauta);
+    equiposDecorarTurnos(caja, pauta, entradas);
 }
 
 // El pie dice de qué pauta se trata y nada más. Las horas que hubo que
@@ -4603,6 +4633,7 @@ function pautaCrearTarjetaServicio(pauta, turno, rol, numero) {
     actualizarCampoConductor(id);
     actualizarAvisosDescenso(id);
     pautaMarcarTarjeta(id, (turno.turno ? 'T' + turno.turno : 'Pauta') + ' · ' + rol);
+    equiposAsignarATarjeta(id, pauta.fecha, turno, numero);
     pautaMinimizarTarjeta(id);
     return !!info;
 }
@@ -4683,6 +4714,216 @@ function pautaToast(texto) {
 }
 
 /* ---------------------------------------------------------- abrir/cerrar -- */
+
+/* ===== Distribución de equipos =====
+   La planilla de equipos del día dice qué EMU hace cada servicio. Se ve con un
+   botón dentro de la pauta diaria, cada turno muestra en qué equipo va y, al
+   cargar los servicios a la bitácora, la tarjeta trae el equipo ya escrito.
+   Los datos están en equipos/equipos.json, un día por planilla: si para un día
+   no hay planilla cargada, no se le asigna equipo a nadie (la distribución
+   cambia todos los días). Sin señal se usa la última copia descargada. */
+const EQUIPOS_ARCHIVO = 'equipos/equipos.json';
+const EQUIPOS_LLAVE = 'equiposDistribucion';
+let EQUIPOS_DIAS = [];
+let equiposVisible = false;
+
+async function equiposCargar() {
+    try {
+        const r = await fetch(EQUIPOS_ARCHIVO, { cache: 'no-cache' });
+        if (r.ok) {
+            const j = await r.json();
+            if (j && Array.isArray(j.dias)) {
+                EQUIPOS_DIAS = j.dias.filter(d => d && d.fecha && Array.isArray(d.equipos));
+                try { localStorage.setItem(EQUIPOS_LLAVE, JSON.stringify(EQUIPOS_DIAS.slice(-14))); } catch (e) {}
+                return true;
+            }
+        }
+    } catch (e) {}
+    try {
+        const guardado = JSON.parse(localStorage.getItem(EQUIPOS_LLAVE) || '[]');
+        EQUIPOS_DIAS = Array.isArray(guardado) ? guardado : [];
+    } catch (e) { EQUIPOS_DIAS = []; }
+    return EQUIPOS_DIAS.length > 0;
+}
+
+// Solo la planilla de ese mismo día: nunca la de otro.
+function equiposDelDia(fecha) {
+    return EQUIPOS_DIAS.find(d => d.fecha === fecha) || null;
+}
+
+// Un servicio puede ir en dos equipos a la vez (acoplados).
+function equiposDeTren(fecha, numero) {
+    const dia = equiposDelDia(fecha);
+    if (!dia) return [];
+    const n = String(numero).trim();
+    return dia.equipos.filter(e => (e.tramos || []).some(t => (t.trenes || []).indexOf(n) >= 0));
+}
+
+function equiposCorto(e) {
+    return e.tipo && e.numero ? e.tipo + ' ' + e.numero : e.equipo;
+}
+
+// Qué equipo le toca a la tripulación en cada tren del turno. Cuando un tren va
+// acoplado, el suyo es el que sigue con ella en los otros servicios del turno;
+// si no se puede saber así, el del tren vecino y, al final, el orden de la planilla.
+function equiposAsignacionTurno(fecha, turno) {
+    const trenes = turno.trenes || [];
+    const porTren = trenes.map(n => equiposDeTren(fecha, n));
+    const veces = new Map();
+    porTren.forEach(eqs => eqs.forEach(e => veces.set(e, (veces.get(e) || 0) + 1)));
+    return trenes.map(function (n, i) {
+        const eqs = porTren[i];
+        if (eqs.length <= 1) return { tren: n, propio: eqs[0] || null, acoplados: [] };
+        const vecino = e => ((porTren[i + 1] || []).indexOf(e) >= 0 ? 2 : 0) + ((porTren[i - 1] || []).indexOf(e) >= 0 ? 1 : 0);
+        const propio = eqs.slice().sort((a, b) =>
+            (veces.get(b) - veces.get(a)) || (vecino(b) - vecino(a)) || (eqs.indexOf(a) - eqs.indexOf(b)))[0];
+        return { tren: n, propio: propio, acoplados: eqs.filter(e => e !== propio) };
+    });
+}
+
+// "SFE 116 + SFE 109 (acoplados)": primero el que va acoplado, al final el suyo.
+function equiposEtiqueta(a) {
+    if (!a.propio) return '';
+    if (!a.acoplados.length) return equiposCorto(a.propio);
+    return a.acoplados.map(equiposCorto).concat(equiposCorto(a.propio)).join(' + ') + ' (acoplados)';
+}
+
+// Los trenes de un turno agrupados por equipo, en el orden en que se hacen.
+function equiposDeTurno(fecha, turno) {
+    const grupos = [];
+    let sinDato = 0;
+    equiposAsignacionTurno(fecha, turno).forEach(function (a) {
+        const nombre = equiposEtiqueta(a);
+        if (!nombre) { sinDato++; return; }
+        const g = grupos.find(x => x.nombre === nombre);
+        if (g) g.trenes.push(a.tren); else grupos.push({ nombre: nombre, trenes: [a.tren] });
+    });
+    return { grupos: grupos, sinDato: sinDato };
+}
+
+// Agrega a cada tarjeta de turno la línea con su equipo.
+function equiposDecorarTurnos(caja, pauta, entradas) {
+    if (!caja || !pauta || !equiposDelDia(pauta.fecha)) return;
+    const tarjetas = caja.querySelectorAll('.pauta-turno');
+    entradas.forEach(function (e, i) {
+        const card = tarjetas[i];
+        if (!card || !e.turno.trenes.length) return;
+        const r = equiposDeTurno(pauta.fecha, e.turno);
+        const linea = r.grupos.length
+            ? `<div class="eq-turno">🚆 ${r.grupos.map(g => `<span><b>${escHtml(g.nombre)}</b> · ${escHtml(g.trenes.join(', '))}</span>`).join('')}` +
+              `${r.sinDato ? `<span>${r.sinDato} sin equipo en la planilla</span>` : ''}</div>`
+            : `<div class="eq-turno sin">🚆 Estos servicios no aparecen en la distribución de equipos del día.</div>`;
+        const ancla = card.querySelector('.pauta-pareja');
+        if (ancla) ancla.insertAdjacentHTML('afterend', linea);
+    });
+}
+
+// Al cargar un servicio a la bitácora: escribe el equipo de la tripulación en
+// la tarjeta. Si ese día no tiene planilla de equipos, no se escribe nada.
+function equiposAsignarATarjeta(id, fecha, turno, numero) {
+    const a = equiposAsignacionTurno(fecha, turno).find(x => x.tren === String(numero));
+    if (!a || !a.propio) return;
+    const tipo = document.getElementById(`eq-tipo-${id}`);
+    const num = document.getElementById(`eq-num-${id}`);
+    if (a.propio.tipo && a.propio.numero) {
+        if (tipo && Array.from(tipo.options).some(o => o.value === a.propio.tipo)) tipo.value = a.propio.tipo;
+        if (num) num.value = a.propio.numero;
+    }
+
+    // En la etiqueta de la tarjeta (se ve aunque esté minimizada).
+    const card = document.getElementById(`card-${id}`);
+    if (!card) return;
+    const texto = (card.dataset.pauta ? card.dataset.pauta + ' · ' : '') + equiposEtiqueta(a);
+    card.dataset.pauta = texto;
+    const chip = card.querySelector('.pauta-chip');
+    if (chip) chip.textContent = texto;
+}
+
+function equiposAlternar() {
+    equiposVisible = !equiposVisible;
+    equiposRenderizar();
+    if (equiposVisible) {
+        const caja = document.getElementById('equipos-panel');
+        if (caja) caja.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+function equiposRenderizar() {
+    const caja = document.getElementById('equipos-panel');
+    const btn = document.getElementById('equipos-btn');
+    if (!caja) return;
+    if (btn) {
+        btn.setAttribute('aria-expanded', equiposVisible ? 'true' : 'false');
+        btn.textContent = equiposVisible ? '🚆 Ocultar distribución de equipos' : '🚆 Distribución de equipos';
+    }
+    caja.hidden = !equiposVisible;
+    if (!equiposVisible) return;
+
+    const pauta = pautaSeleccionada();
+    const dia = pauta ? equiposDelDia(pauta.fecha) : null;
+    if (!dia) {
+        caja.innerHTML = `<div class="plan-vacio">No hay distribución de equipos cargada para ${pauta ? escHtml(pauta.titulo) : 'ese día'}.<br>
+            <small>Hasta que se cargue, no se asigna equipo a ningún servicio.</small></div>`;
+        return;
+    }
+
+    // Los servicios de la persona elegida se marcan en la planilla: su equipo
+    // y, aparte, el que va acoplado.
+    const nombre = pautaNombreResuelto();
+    const mios = new Set(), propios = new Set(), acoplados = new Set();
+    const grupos = [];
+    if (nombre) {
+        pautaTurnosDe(pauta, nombre).forEach(function (e) {
+            e.turno.trenes.forEach(n => mios.add(n));
+            equiposAsignacionTurno(pauta.fecha, e.turno).forEach(function (a) {
+                if (a.propio) propios.add(a.propio);
+                a.acoplados.forEach(x => acoplados.add(x));
+            });
+            equiposDeTurno(pauta.fecha, e.turno).grupos.forEach(function (g) {
+                const ya = grupos.find(x => x.nombre === g.nombre);
+                if (ya) ya.trenes.push(...g.trenes); else grupos.push({ nombre: g.nombre, trenes: g.trenes.slice() });
+            });
+        });
+    }
+
+    let html = '';
+    if (nombre && mios.size) {
+        html += `<div class="eq-resumen">🚆 ${escHtml(nombre)}: ` +
+                (grupos.length
+                    ? grupos.map(g => `<b>${escHtml(g.nombre)}</b> (${escHtml(g.trenes.join(', '))})`).join(' · ')
+                    : 'tus servicios no aparecen en la planilla de equipos.') + `</div>`;
+    }
+
+    const tramo = function (t) {
+        const trenes = (t.trenes || []).map(n => `<span class="eq-tren${mios.has(n) ? ' mio' : ''}">${escHtml(n)}</span>`).join('');
+        return `<div class="eq-tramo">
+            <div class="eq-texto">${escHtml(t.texto || '—')}</div>
+            ${trenes ? `<div class="eq-trenes">${trenes}</div>` : ''}
+            ${t.destino ? `<div class="eq-destino">→ ${escHtml(t.destino)}</div>` : ''}
+        </div>`;
+    };
+
+    html += dia.equipos.map(function (e) {
+        const mio = propios.has(e), acop = !mio && acoplados.has(e);
+        return `<div class="eq-card${mio ? ' mio' : ''}${acop ? ' acoplado' : ''}${e.destacado ? ' destacado' : ''}">
+            <div class="eq-card-top">
+                <strong>${escHtml(e.equipo)}</strong>
+                ${e.inicio ? `<span>Inicio: ${escHtml(e.inicio)}</span>` : ''}
+                ${mio ? '<em>Tu equipo</em>' : acop ? '<em class="acop">Acoplado a tu equipo</em>' : ''}
+            </div>
+            ${(e.tramos || []).map(tramo).join('')}
+        </div>`;
+    }).join('');
+
+    html += `<div class="eq-pie">Distribución de equipos · ${escHtml(pauta.titulo)}` +
+            `${dia.itinerario ? ' · Itinerario ' + escHtml(dia.itinerario) : ''}</div>`;
+    caja.innerHTML = html;
+}
+
+equiposCargar().then(function () {
+    const overlay = document.getElementById('pauta-overlay');
+    if (overlay && overlay.classList.contains('abierto')) pautaRenderizar();
+});
 
 function abrirPauta() {
     const overlay = document.getElementById('pauta-overlay');
