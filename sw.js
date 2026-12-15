@@ -4,7 +4,7 @@
    y conserva una copia para poder seguir usando la app sin señal.
    ============================================================ */
 
-const CACHE = 'bitacora-efe-v66';
+const CACHE = 'bitacora-efe-v67';
 
 // Archivos que componen la aplicación. Todos existen en el repositorio.
 const ASSETS = [
@@ -43,12 +43,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Las pautas diarias cambian todos los días: primero internet, y la copia
-  // guardada solo si no hay señal.
+  // Las pautas diarias y la distribución de equipos cambian todos los días:
+  // primero internet, y la copia guardada solo si no hay señal.
   if (requestUrl.pathname.endsWith('/pautas/pautas.json') ||
       requestUrl.pathname.endsWith('/prevenciones/boletin.json') ||
       requestUrl.pathname.endsWith('/prevenciones/boletin_buhq.json') ||
       requestUrl.pathname.endsWith('/grafico/grafico.json') ||
+      requestUrl.pathname.endsWith('/equipos/equipos.json') ||
       requestUrl.pathname.endsWith('/personal/personal.json')) {
     event.respondWith(
       fetch(request)
