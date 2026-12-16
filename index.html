@@ -350,7 +350,11 @@
         #cruces-overlay .cr-vias p { grid-column: 1 / -1; margin: 0; color: #55637a; font-size: 0.8rem; font-weight: 700; }
 
         /* Franja de aviso, justo bajo el reloj */
-        .prev-aviso { position: sticky; top: var(--prev-top, 104px); z-index: 890; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; max-width: 980px; margin: 0 auto 12px; padding: 11px 14px; border-radius: 12px; border-left: 7px solid #6a7891; background: #eef2f7; color: #172033; box-shadow: 0 4px 14px rgba(23,32,51,0.12); }
+        .prev-avisos { position: sticky; top: var(--prev-top, 104px); z-index: 890; display: flex; flex-direction: column; gap: 6px; max-width: 980px; margin: 0 auto 12px; }
+        .prev-avisos[hidden] { display: none; }
+        .prev-avisos > .prev-aviso { margin: 0; }
+        .prev-avisos-mas { align-self: flex-end; padding: 3px 10px; border-radius: 999px; background: #172033; color: #fff; font-size: 0.74rem; font-weight: 850; box-shadow: 0 3px 10px rgba(23,32,51,0.18); cursor: pointer; }
+        .prev-aviso { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; max-width: 980px; margin: 0 auto 12px; padding: 11px 14px; border-radius: 12px; border-left: 7px solid #6a7891; background: #eef2f7; color: #172033; box-shadow: 0 4px 14px rgba(23,32,51,0.12); }
         .prev-aviso.nivel-1 { border-left-color: #b4232f; background: #fdecec; color: #6e1219; }
         .prev-aviso.nivel-2 { border-left-color: #d97706; background: #fff5e6; color: #7c4708; }
         .prev-aviso.nivel-3 { border-left-color: #0b5ed7; background: #eaf2ff; color: #123c86; }
@@ -439,6 +443,7 @@
         .prev-sinubic { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #f2f5f9; color: #6a7891; font-size: 0.7rem; font-weight: 800; }
 
         @media (max-width: 720px) {
+            .prev-avisos { margin-bottom: 9px; gap: 5px; }
             .prev-aviso { margin-bottom: 9px; padding: 10px 12px; gap: 10px; border-radius: 11px; }
             .prev-aviso-izq { min-width: 72px; }
             .prev-aviso-dist { font-size: 1.32rem; }
@@ -645,8 +650,9 @@
         </div>
     </section>
 
-    <!-- Prevención más próxima: aparece sola cuando queda algo dentro de 1000 m -->
-    <div id="prev-aviso" class="prev-aviso" role="status" aria-live="polite" hidden></div>
+    <!-- Prevenciones próximas: aparecen solas cuando queda algo dentro de 1000 m.
+         Si hay varias a la vez (un cruce y una bajada de pantógrafo), se ven todas. -->
+    <div id="prev-aviso" class="prev-avisos" role="status" aria-live="polite" hidden></div>
 
     <div class="main-controls">
         <button class="btn add-btn" onclick="addService()">+ Nuevo Servicio</button>
@@ -5586,7 +5592,13 @@ const PREV_ORDEN_ESTADO = { dentro: 0, antes: 1, pasada: 2 };
 
 // Las de patio, desvío o enlace no compiten de igual a igual con las de vía:
 // entran a la lista, pero un paso a paso de patio no debe tapar un 30 km/h.
-function prevRango(p) { return p.nivel + (p.via === 'ENLACE' ? 1 : 0); }
+// La bajada de pantógrafo no trae velocidad, pero pasarla con el pantógrafo
+// arriba es tan grave como un 15 km/h: se ordena junto a las críticas, para que
+// nunca quede fuera de las franjas bajo el reloj.
+function prevRango(p) {
+    if (/BAJADA DE PANTOGRAFO/.test(prevNorm(p.restriccion))) return 1;
+    return p.nivel + (p.via === 'ENLACE' ? 1 : 0);
+}
 
 // Las prevenciones con que se avisa: las de los dos boletines (Vía C y BU-HQ;
 // cada uno cubre su tramo) y las que se marcan en el momento (un cruce en falla).
@@ -5840,17 +5852,27 @@ function prevReciénPasadas(pos, ahora) {
         .filter(p => p && p.estado === 'pasada' && p.metros <= PREV_PASADA_M);
 }
 
-// La que se muestra bajo el reloj: lo más grave que se tenga encima o dentro de
-// 1000 m. Si no hay nada por delante, se deja a la vista la que se acaba de
-// pasar, hasta alejarse 150 m de ella.
-function prevMasImportanteCerca(pos, ahora) {
-    const adelante = prevCandidatas(pos, ahora, PREV_AVISO_M / 1000)
-        .sort((a, b) => prevRango(a) - prevRango(b) || a.metros - b.metros);
-    if (adelante.length) return adelante[0];
-
-    return prevReciénPasadas(pos, ahora)
-        .sort((a, b) => prevRango(a) - prevRango(b) || a.metros - b.metros)[0] || null;
+// Las que se muestran bajo el reloj: todas las que se tengan encima o dentro de
+// 1000 m, de la más grave a la menos grave. Dos zonas pueden coincidir (un cruce
+// y una bajada de pantógrafo) y las dos importan: no basta con mostrar una.
+// Si no hay nada por delante, se dejan a la vista las que se acaban de pasar,
+// hasta alejarse 150 m de ellas.
+function prevCercanas(pos, ahora) {
+    const orden = (a, b) => prevRango(a) - prevRango(b) || a.metros - b.metros;
+    const adelante = prevCandidatas(pos, ahora, PREV_AVISO_M / 1000).sort(orden);
+    if (adelante.length) return adelante;
+    return prevReciénPasadas(pos, ahora).sort(orden);
 }
+
+function prevMasImportanteCerca(pos, ahora) {
+    return prevCercanas(pos, ahora)[0] || null;
+}
+
+// Cuántas franjas caben bajo el reloj sin tapar la pantalla; el resto se
+// avisa con un "+N más" que abre el panel.
+const PREV_FRANJAS_MAX = 3;
+
+function prevClaveAviso(p) { return (p.fuente || '') + ':' + p.n + '|' + p.estado; }
 
 /* ---------------------------------------------------------------- pantalla -- */
 
@@ -5888,25 +5910,10 @@ function prevRestriccionCorta(p) {
     return p.restriccion.split(/[,\n]/)[0].trim() || 'Restricción';
 }
 
-// La franja bajo el reloj: solo aparece cuando hay algo dentro de 1000 m.
-function prevActualizar() {
-    const franja = document.getElementById('prev-aviso');
-    if (!franja) return;
-
-    const pos = prevPosicionActual();
-    const ahora = prevAhoraChile();
-    const p = pos ? prevMasImportanteCerca(pos, ahora) : null;
-
-    if (!p) {
-        franja.hidden = true;
-        franja.innerHTML = '';
-        PREV_ULTIMO_AVISO = '';
-    } else {
-        const clave = p.n + '|' + p.estado;
-        franja.className = 'prev-aviso nivel-' + p.nivel +
-            (p.estado === 'dentro' ? ' dentro' : p.estado === 'pasada' ? ' pasada' : '');
-        franja.innerHTML =
-            `<div class="prev-aviso-izq">
+// Las franjas bajo el reloj: solo aparecen cuando hay algo dentro de 1000 m.
+function prevFranjaHTML(p) {
+    return `<div class="prev-aviso nivel-${p.nivel}${p.estado === 'dentro' ? ' dentro' : p.estado === 'pasada' ? ' pasada' : ''}">
+            <div class="prev-aviso-izq">
                 <span class="prev-aviso-dist">${escHtml(prevMetrosTxt(p.metros, p.estado))}</span>
                 <span class="prev-aviso-nivel">${escHtml(p.estado === 'pasada' ? 'Pasada' : PREV_NIVEL_TXT[p.nivel])}</span>
              </div>
@@ -5916,14 +5923,36 @@ function prevActualizar() {
                 <div class="prev-aviso-km">PK ${escHtml(p.kmTexto)} · ${escHtml(p.bloque)}</div>
                 ${p.propia || p.agregada || !prevBoletinActivo(p.fuente) || prevBoletinEsDeHoy(p.fuente) ? '' :
                     `<div class="prev-aviso-viejo">⚠ ${p.fuente === 'BUHQ' ? 'Boletín BU-HQ' : 'Boletín'} del ${escHtml(prevFechaBonita(prevBoletinActivo(p.fuente).fecha))}, no es el de hoy</div>`}
-             </div>`;
+             </div>
+        </div>`;
+}
+
+function prevActualizar() {
+    const franja = document.getElementById('prev-aviso');
+    if (!franja) return;
+
+    const pos = prevPosicionActual();
+    const ahora = prevAhoraChile();
+    const lista = pos ? prevCercanas(pos, ahora) : [];
+
+    if (!lista.length) {
+        franja.hidden = true;
+        franja.innerHTML = '';
+        PREV_ULTIMO_AVISO = '';
+    } else {
+        const vista = lista.slice(0, PREV_FRANJAS_MAX);
+        const resto = lista.length - vista.length;
+        franja.innerHTML = vista.map(prevFranjaHTML).join('') +
+            (resto > 0 ? `<button type="button" class="prev-avisos-mas" onclick="abrirPrevenciones()">+${resto} más cerca · ver todas</button>` : '');
         franja.hidden = false;
         prevAjustarTope();
-        // Solo vibra al entrar una prevención nueva, no al salir de una.
-        if (clave !== PREV_ULTIMO_AVISO) {
-            if (p.estado !== 'pasada') prevVibrar(p.nivel);
-            PREV_ULTIMO_AVISO = clave;
-        }
+
+        // Vibra cuando entra una prevención nueva (aunque ya hubiera otra a la
+        // vista), no cuando se sale de una.
+        const antes = PREV_ULTIMO_AVISO ? PREV_ULTIMO_AVISO.split('\n') : [];
+        const nuevas = lista.filter(p => p.estado !== 'pasada' && antes.indexOf(prevClaveAviso(p)) < 0);
+        if (nuevas.length) prevVibrar(Math.min.apply(null, nuevas.map(p => p.nivel)));
+        PREV_ULTIMO_AVISO = lista.map(prevClaveAviso).join('\n');
     }
 
     if (document.getElementById('prev-overlay').classList.contains('abierto')) prevRenderizar();
