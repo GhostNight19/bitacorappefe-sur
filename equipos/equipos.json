@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generado": "2026-12-24 10:37",
+ "generado": "2026-12-25 10:52",
  "dias": [
   {
    "fecha": "2026-12-14",
@@ -6771,6 +6771,451 @@
        "texto": "",
        "trenes": [],
        "destino": "OH ZW/RIO POZO"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "fecha": "2026-12-25",
+   "archivo": "viernes 25 de diciembre (imagen, feriado)",
+   "itinerario": "",
+   "equipos": [
+    {
+     "equipo": "EMU (SFE) 202",
+     "tipo": "SFE",
+     "numero": "202",
+     "inicio": "LJ cochera",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "20850-20882 mm",
+       "trenes": [
+        "20850",
+        "20882"
+       ],
+       "destino": "EZ V4"
+      },
+      {
+       "texto": "20887-859-846-20888-20891-847-maniobra",
+       "trenes": [
+        "20887",
+        "20859",
+        "20846",
+        "20888",
+        "20891",
+        "20847"
+       ],
+       "destino": "LJ cochera"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 203",
+     "tipo": "SFE",
+     "numero": "203",
+     "inicio": "EZ V4",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "maniobra 20883-20857-844-20884",
+       "trenes": [
+        "20883",
+        "20857",
+        "20844",
+        "20884"
+       ],
+       "destino": "EZ V4"
+      },
+      {
+       "texto": "20889-20845-20848-20890-maniobra",
+       "trenes": [
+        "20889",
+        "20845",
+        "20848",
+        "20890"
+       ],
+       "destino": "EZ V1/P3"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 111",
+     "tipo": "SFE",
+     "numero": "111",
+     "inicio": "CW V2",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "CW V2"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "CW V2"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 114",
+     "tipo": "SFE",
+     "numero": "114",
+     "inicio": "CW V1",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "CW V1"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "CW V1"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 113",
+     "tipo": "SFE",
+     "numero": "113",
+     "inicio": "CC V8",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "CC V8"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "CC V8"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 121",
+     "tipo": "SFE",
+     "numero": "121",
+     "inicio": "CC V4",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "CC V4"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "CC V4"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 112",
+     "tipo": "SFE",
+     "numero": "112",
+     "inicio": "HQ V4 / ZW",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "HQ V4 / ZW"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "HQ V4 / ZW"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 201",
+     "tipo": "SFE",
+     "numero": "201",
+     "inicio": "HQ V4 / QU",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "HQ V4 / QU"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "HQ V4 / QU"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 104",
+     "tipo": "SFE",
+     "numero": "104",
+     "inicio": "GU V4/S",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "acoplado",
+       "trenes": [],
+       "destino": "GU V4/S"
+      },
+      {
+       "texto": "acoplado",
+       "trenes": [],
+       "destino": "GU V4/S"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 116",
+     "tipo": "SFE",
+     "numero": "116",
+     "inicio": "GU V4/C",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "acoplado",
+       "trenes": [],
+       "destino": "GU V4/C"
+      },
+      {
+       "texto": "acoplado",
+       "trenes": [],
+       "destino": "GU V4/C"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 108",
+     "tipo": "SFE",
+     "numero": "108",
+     "inicio": "GU V4/N",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "GU V4/N"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "GU V4/N"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 115",
+     "tipo": "SFE",
+     "numero": "115",
+     "inicio": "EZ V1/P1",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "EZ V1/P1"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "EZ V1/P1"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 117",
+     "tipo": "SFE",
+     "numero": "117",
+     "inicio": "EZ V1/P2",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "EZ V1/P2"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "EZ V1/P2"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 102",
+     "tipo": "SFE",
+     "numero": "102",
+     "inicio": "EZ V2/P1",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "EZ V2/P1"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "EZ V2/P1"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 110",
+     "tipo": "SFE",
+     "numero": "110",
+     "inicio": "EZ V2/P2",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "EZ V2/P2"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "EZ V2/P2"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 109",
+     "tipo": "SFE",
+     "numero": "109",
+     "inicio": "EZ V2/P3",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "EZ V2/P3"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "EZ V2/P3"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 120",
+     "tipo": "SFE",
+     "numero": "120",
+     "inicio": "OH ZW/POZO RIO",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "OH ZW/POZO RIO"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "OH ZW/POZO RIO"
+      }
+     ]
+    },
+    {
+     "equipo": "DMU 305 / 307",
+     "tipo": "",
+     "numero": "",
+     "inicio": "HQ",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "HQ"
+      },
+      {
+       "texto": "MARCHA BLANCA L2",
+       "trenes": [],
+       "destino": "HQ"
+      }
+     ]
+    },
+    {
+     "equipo": "EMU (SFE) 107",
+     "tipo": "SFE",
+     "numero": "107",
+     "inicio": "HQ V8",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "HQ V8"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "HQ V8"
+      }
+     ]
+    },
+    {
+     "equipo": "LOC D - 7147",
+     "tipo": "LOC",
+     "numero": "7147",
+     "inicio": "OH",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "OH"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "OH"
+      }
+     ]
+    },
+    {
+     "equipo": "LOC. 5114",
+     "tipo": "LOC",
+     "numero": "5114",
+     "inicio": "OH",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "OH"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "OH"
+      }
+     ]
+    },
+    {
+     "equipo": "A- 399",
+     "tipo": "",
+     "numero": "",
+     "inicio": "OH HQ/RIO",
+     "destacado": false,
+     "tramos": [
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "OH HQ/RIO"
+      },
+      {
+       "texto": "",
+       "trenes": [],
+       "destino": "OH HQ/RIO"
       }
      ]
     }
