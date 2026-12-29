@@ -5239,7 +5239,8 @@ function prevNorm(txt) {
 function prevKm(txt) {
     const s = String(txt == null ? '' : txt).trim();
     if (!s) return null;
-    const poste = s.match(/^(\d+)\s*P\.?\s*(\d+)/i);
+    // También "70-P/16" y "12 - P/3", que a veces vienen así.
+    const poste = s.match(/^(\d+)\s*-?\s*P\s*[.\/]?\s*(\d+)/i);
     if (poste) {
         return parseInt(poste[1], 10) + parseInt(poste[2], 10) * PREV_METROS_POSTE / 1000;
     }
@@ -5269,15 +5270,26 @@ function prevFechaISO(txt) {
 // cruza al cambiar de vía. Lo demás (la vía 8-B de Concepción, la 20 y el patio
 // de El Arenal, desviadores, variantes) son vías por las que casi nunca pasa:
 // esas quedan como 'OTRA' y no se avisan en marcha.
+// El boletín no siempre escribe la vía igual ("VÍA-2", "ÚNICA", "PRICIPAL"). Si
+// no se reconoce, se avisa igual: vale más un aviso de sobra que callarse una
+// prevención de la vía principal por una errata.
 function prevVia(txt) {
-    const t = prevNorm(txt);
+    const t = prevNorm(txt).replace(/^(VIAS?)\s*[-.]\s*/, '$1 ');
     if (/^VIA\s*1$/.test(t)) return 'V1';
     if (/^VIA\s*2$/.test(t)) return 'V2';
     if (/^VIA\s*4$/.test(t)) return 'V4';
     if (/^(AMBAS VIAS|TODAS|PRINCIPAL|PUENTE|CRUCE)$/.test(t)) return 'AMBAS';
     if (/^VIAS?\s*1\s*(Y|-|,)\s*2$/.test(t) || /^PRINCIPAL\b/.test(t)) return 'AMBAS';
+    if (/^VIA\s*1\s*(Y|-|,)\s*VIA\s*2$/.test(t)) return 'AMBAS';
+    if (/^VIA\s*1\s*(Y|-|,)\s*(VIA\s*)?3$/.test(t)) return 'V1';
     if (/^ENLACE\b/.test(t)) return 'ENLACE';
-    return 'OTRA';
+    if (/^(VARIANTE|DESVIADOR|DESVIO|PATIO|(VIA )?LOCAL|VIAS?\s*\d)/.test(t)) return 'OTRA';
+    return 'AMBAS';
+}
+
+// "BAJADA DE PANTÓGRAFO", "BAJAR PANTÓGRAFO", "BAJADA PANTÓGRAFO"...
+function prevEsPantografo(restriccion) {
+    return /BAJ(AR|ADA|E|EN)( DE| EL)* PANTOGRAFO/.test(prevNorm(restriccion));
 }
 
 // Lo que solo afecta a los trenes de carga no se le avisa al de pasajeros.
@@ -5301,7 +5313,7 @@ function prevGravedad(restriccion) {
     // Marcha de emergencia (o a la vista): ir a una velocidad que permita
     // detenerse ante cualquier obstáculo. Es lo más restrictivo que hay.
     if (/MARCHA (DE EMERGENCIA|A LA VISTA)/.test(t)) return { nivel: 1, velocidad: null };
-    if (/SIN TRAFICO|PROHIBICION|NO DESPACHAR|BAJADA DE PANTOGRAFO/.test(t)) {
+    if (/SIN TRAFICO|PROHIBICION|NO DESPACHAR/.test(t) || prevEsPantografo(t)) {
         return { nivel: 3, velocidad: null };
     }
     return { nivel: 4, velocidad: null };   // toque pito y avisos sin velocidad
@@ -5636,7 +5648,7 @@ const PREV_ORDEN_ESTADO = { dentro: 0, antes: 1, pasada: 2 };
 // arriba es tan grave como un 15 km/h: se ordena junto a las críticas, para que
 // nunca quede fuera de las franjas bajo el reloj.
 function prevRango(p) {
-    if (/BAJADA DE PANTOGRAFO/.test(prevNorm(p.restriccion))) return 1;
+    if (prevEsPantografo(p.restriccion)) return 1;
     return p.nivel + (p.via === 'ENLACE' ? 1 : 0);
 }
 
