@@ -4784,8 +4784,10 @@ function equiposCorto(e) {
 }
 
 // Qué equipo le toca a la tripulación en cada tren del turno. Cuando un tren va
-// acoplado, el suyo es el que sigue con ella en los otros servicios del turno;
-// si no se puede saber así, el del tren vecino y, al final, el orden de la planilla.
+// acoplado, el suyo es el que sigue con ella en los otros servicios del turno.
+// Si ninguno sigue (hace canje), se descarta el que se lleva la otra tripulación
+// de ese mismo tren y le queda el que sobra. Si aun así no se puede saber, el del
+// tren vecino y, al final, el orden de la planilla.
 function equiposAsignacionTurno(fecha, turno) {
     const trenes = turno.trenes || [];
     const porTren = trenes.map(n => equiposDeTren(fecha, n));
@@ -4794,11 +4796,35 @@ function equiposAsignacionTurno(fecha, turno) {
     return trenes.map(function (n, i) {
         const eqs = porTren[i];
         if (eqs.length <= 1) return { tren: n, propio: eqs[0] || null, acoplados: [] };
+        const ajenos = equipoQueSigue(eqs, veces) ? [] : equiposDeOtrosTurnos(fecha, turno, n, eqs);
+        const libre = e => (ajenos.indexOf(e) < 0 ? 1 : 0);
         const vecino = e => ((porTren[i + 1] || []).indexOf(e) >= 0 ? 2 : 0) + ((porTren[i - 1] || []).indexOf(e) >= 0 ? 1 : 0);
         const propio = eqs.slice().sort((a, b) =>
-            (veces.get(b) - veces.get(a)) || (vecino(b) - vecino(a)) || (eqs.indexOf(a) - eqs.indexOf(b)))[0];
+            (libre(b) - libre(a)) || (veces.get(b) - veces.get(a)) || (vecino(b) - vecino(a)) || (eqs.indexOf(a) - eqs.indexOf(b)))[0];
         return { tren: n, propio: propio, acoplados: eqs.filter(e => e !== propio) };
     });
+}
+
+// De los equipos acoplados, el que aparece en más trenes del turno (null si empatan).
+function equipoQueSigue(eqs, veces) {
+    const orden = eqs.slice().sort((a, b) => (veces.get(b) || 0) - (veces.get(a) || 0));
+    return (veces.get(orden[0]) || 0) > (veces.get(orden[1]) || 0) ? orden[0] : null;
+}
+
+// Equipos de un tren acoplado que siguen con otro turno del mismo día.
+function equiposDeOtrosTurnos(fecha, turno, tren, eqs) {
+    const pauta = PAUTAS.find(p => p.fecha === fecha);
+    if (!pauta) return [];
+    const ajenos = [];
+    pauta.turnos.forEach(function (t) {
+        const trenes = t.trenes || [];
+        if (t === turno || (t.turno && t.turno === turno.turno) || trenes.indexOf(tren) < 0) return;
+        const veces = new Map();
+        trenes.forEach(n => equiposDeTren(fecha, n).forEach(e => veces.set(e, (veces.get(e) || 0) + 1)));
+        const suyo = equipoQueSigue(eqs, veces);
+        if (suyo) ajenos.push(suyo);
+    });
+    return ajenos;
 }
 
 // "SFE 116 + SFE 109 (acoplados)": primero el que va acoplado, al final el suyo.
