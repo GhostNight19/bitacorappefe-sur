@@ -364,6 +364,11 @@
         .prev-aviso.pasada { opacity: 0.82; border-left-style: dashed; }
         .prev-aviso.pasada .prev-aviso-dist { font-size: 1.25rem; }
         .prev-aviso-izq { text-align: center; min-width: 86px; }
+        .prev-aviso.larga { padding: 6px 14px; animation: none; }
+        .prev-aviso.larga .prev-aviso-dist { font-size: 0.95rem; }
+        .prev-aviso.larga .prev-aviso-nivel { display: none; }
+        .prev-aviso.larga .prev-aviso-restr { font-size: 0.92rem; }
+        .prev-aviso.larga .prev-aviso-km { margin-top: 1px; font-size: 0.72rem; }
         .prev-aviso-dist { display: block; font-size: 1.55rem; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
         .prev-aviso-nivel { display: block; margin-top: 2px; font-size: 0.66rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; }
         .prev-aviso-der { min-width: 0; }
@@ -5051,7 +5056,7 @@ const PREV_ARENAL_PK  = 82.475;  // desde aquí a Mercado se circula por la vía
 // Entre Hualqui y La Leonera es vía única: los trenes de ida y de vuelta van por
 // la vía 1. En el boletín aparece como "vía principal" o "vía única".
 const PREV_VIA_UNICA_L1 = [47.573, 54.553];
-const PREV_TRAMO_MAX = 15;     // un tramo más largo que esto no es un punto que avisar
+const PREV_TRAMO_MAX = 15;     // más largo que esto no es un punto: solo se avisa si trae velocidad
 // El boletín CTC cubre Hualqui–Talcahuano en L1. Un PK bajo el 40 en esa
 // sección no es de L1: es de otro eje (Industrias Derivadas, variantes), que
 // comparte la numeración pero no la geografía.
@@ -5400,9 +5405,14 @@ function prevInterpretarBoletin(hoja, tipo) {
             const r = buhq ? PREV_RANGO_BUHQ : PREV_RANGO[t.linea];
             const traz = PREV_TRAZADO[t.linea];
             const fin = r && traz ? Math.min(r[1], traz[traz.length - 1][0]) : null;
+            // Un tramo largo se avisa si limita la velocidad en toda la zona (los
+            // 30 km/h de los trenes eléctricos entre Buenuraqui y Hualqui) y no se
+            // sale de la línea. Un toque pito de 40 km no se avisa.
+            const largo = (t.hasta - t.desde) > PREV_TRAMO_MAX;
             t.geo = !ajeno && !!r &&
                     t.desde >= r[0] && t.desde <= fin &&
-                    (t.hasta - t.desde) <= PREV_TRAMO_MAX;
+                    (!largo || (p.velocidad !== null && t.hasta <= r[1]));
+            if (largo && t.geo) p.largo = true;
         });
         p.geo = p.tramos.some(t => t.geo);
         p.ajeno = ajeno;
@@ -5909,11 +5919,14 @@ function prevReciénPasadas(pos, ahora) {
 // y una bajada de pantógrafo) y las dos importan: no basta con mostrar una.
 // Si no hay nada por delante, se dejan a la vista las que se acaban de pasar,
 // hasta alejarse 150 m de ellas.
+// Las de tramo largo van siempre al final: acompañan todo el recorrido y no deben
+// ponerse delante de una puntual ni tapar la que se acaba de pasar.
 function prevCercanas(pos, ahora) {
-    const orden = (a, b) => prevRango(a) - prevRango(b) || a.metros - b.metros;
+    const orden = (a, b) => (a.largo ? 1 : 0) - (b.largo ? 1 : 0) ||
+        prevRango(a) - prevRango(b) || a.metros - b.metros;
     const adelante = prevCandidatas(pos, ahora, PREV_AVISO_M / 1000).sort(orden);
-    if (adelante.length) return adelante;
-    return prevReciénPasadas(pos, ahora).sort(orden);
+    if (adelante.some(p => !p.largo)) return adelante;
+    return prevReciénPasadas(pos, ahora).sort(orden).concat(adelante);
 }
 
 function prevMasImportanteCerca(pos, ahora) {
@@ -5923,6 +5936,12 @@ function prevMasImportanteCerca(pos, ahora) {
 // Cuántas franjas caben bajo el reloj sin tapar la pantalla; el resto se
 // avisa con un "+N más" que abre el panel.
 const PREV_FRANJAS_MAX = 3;
+
+// Las que se dibujan: hasta 3 puntuales y, aparte, las de tramo largo, que no
+// le quitan el lugar a ninguna.
+function prevVisibles(lista) {
+    return lista.filter(p => !p.largo).slice(0, PREV_FRANJAS_MAX).concat(lista.filter(p => p.largo));
+}
 
 function prevClaveAviso(p) { return (p.fuente || '') + ':' + p.n + '|' + p.estado; }
 
@@ -5956,6 +5975,7 @@ function prevMetrosTxt(m, estado) {
 }
 
 function prevRestriccionCorta(p) {
+    if (p.largo) return p.restriccion.replace(/\s+/g, ' ').trim();   // dice a qué trenes afecta
     if (p.velocidad !== null) return p.velocidad + ' km/h';
     const t = prevNorm(p.restriccion);
     if (/TOQUE PITO/.test(t)) return 'Toque pito';
@@ -5964,7 +5984,7 @@ function prevRestriccionCorta(p) {
 
 // Las franjas bajo el reloj: solo aparecen cuando hay algo dentro de 1000 m.
 function prevFranjaHTML(p) {
-    return `<div class="prev-aviso nivel-${p.nivel}${p.estado === 'dentro' ? ' dentro' : p.estado === 'pasada' ? ' pasada' : ''}">
+    return `<div class="prev-aviso nivel-${p.nivel}${p.largo ? ' larga' : ''}${p.estado === 'dentro' ? ' dentro' : p.estado === 'pasada' ? ' pasada' : ''}">
             <div class="prev-aviso-izq">
                 <span class="prev-aviso-dist">${escHtml(prevMetrosTxt(p.metros, p.estado))}</span>
                 <span class="prev-aviso-nivel">${escHtml(p.estado === 'pasada' ? 'Pasada' : PREV_NIVEL_TXT[p.nivel])}</span>
@@ -5992,7 +6012,7 @@ function prevActualizar() {
         franja.innerHTML = '';
         PREV_ULTIMO_AVISO = '';
     } else {
-        const vista = lista.slice(0, PREV_FRANJAS_MAX);
+        const vista = prevVisibles(lista);
         const resto = lista.length - vista.length;
         franja.innerHTML = vista.map(prevFranjaHTML).join('') +
             (resto > 0 ? `<button type="button" class="prev-avisos-mas" onclick="abrirPrevenciones()">+${resto} más cerca · ver todas</button>` : '');
